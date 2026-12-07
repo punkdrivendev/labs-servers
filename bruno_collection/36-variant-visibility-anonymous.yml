@@ -1,0 +1,25 @@
+info:
+  name: "Variant visibility anonymous"
+  type: http
+  seq: 36
+http:
+  method: GET
+  url: "{{baseUrl}}/category"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Variant visibility anonymous", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body).to.be.an("array");
+          const ids = body.map(c => c.id);
+          expect(ids).to.include(Number(bru.getVar("vGlobal")));
+          expect(ids).not.to.include(Number(bru.getVar("vCatA")));
+          expect(ids).not.to.include(Number(bru.getVar("vCatB")));
+          expect(body.every(c => c.user_id === null)).to.equal(true);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

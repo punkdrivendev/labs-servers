@@ -1,0 +1,20 @@
+info:
+  name: "Variant user private category cascade"
+  type: http
+  seq: 52
+http:
+  method: DELETE
+  url: "{{baseUrl}}/category/{{vCatB}}?user_id={{vUserB}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Variant user private category cascade", function () {
+          expect(res.getStatus()).to.equal(404);
+          const body = res.getBody();
+          expect(body.error).to.equal("category_not_found");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

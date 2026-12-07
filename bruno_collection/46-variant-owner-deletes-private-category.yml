@@ -1,0 +1,18 @@
+info:
+  name: "Variant owner deletes private category"
+  type: http
+  seq: 46
+http:
+  method: DELETE
+  url: "{{baseUrl}}/category/{{vCatA}}?user_id={{vUserA}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Variant owner deletes private category", function () {
+          expect(res.getStatus()).to.equal(204);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

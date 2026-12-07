@@ -1,0 +1,20 @@
+info:
+  name: "Variant foreign category deletion denied"
+  type: http
+  seq: 44
+http:
+  method: DELETE
+  url: "{{baseUrl}}/category/{{vCatA}}?user_id={{vUserB}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Variant foreign category deletion denied", function () {
+          expect(res.getStatus()).to.equal(403);
+          const body = res.getBody();
+          expect(body.error).to.equal("forbidden");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

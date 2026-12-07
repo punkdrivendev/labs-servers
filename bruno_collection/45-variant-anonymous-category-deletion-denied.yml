@@ -1,0 +1,20 @@
+info:
+  name: "Variant anonymous category deletion denied"
+  type: http
+  seq: 45
+http:
+  method: DELETE
+  url: "{{baseUrl}}/category/{{vCatA}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Variant anonymous category deletion denied", function () {
+          expect(res.getStatus()).to.equal(403);
+          const body = res.getBody();
+          expect(body.error).to.equal("forbidden");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

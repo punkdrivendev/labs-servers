@@ -1,0 +1,27 @@
+info:
+  name: "Variant foreign private category denied"
+  type: http
+  seq: 40
+http:
+  method: POST
+  url: "{{baseUrl}}/record"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"user_id": {{vUserB}}, "category_id": {{vCatA}}, "amount": "12.50"}
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Variant foreign private category denied", function () {
+          expect(res.getStatus()).to.equal(403);
+          const body = res.getBody();
+          expect(body.error).to.equal("forbidden");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

@@ -1,0 +1,35 @@
+info:
+  name: "Variant user A uses global category"
+  type: http
+  seq: 42
+http:
+  method: POST
+  url: "{{baseUrl}}/record"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"user_id": {{vUserA}}, "category_id": {{vGlobal}}, "amount": "12.50"}
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("vGlobalRecordA", String(res.getBody().id));
+        }
+    - type: tests
+      code: |-
+        test("Variant user A uses global category", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.user_id).to.equal(Number(bru.getVar("vUserA")));
+          expect(body.category_id).to.equal(Number(bru.getVar("vGlobal")));
+          expect(body.amount).to.equal("12.50");
+          expect(body.id).to.be.a("number");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

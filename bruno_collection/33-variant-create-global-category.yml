@@ -1,0 +1,34 @@
+info:
+  name: "Variant create global category"
+  type: http
+  seq: 33
+http:
+  method: POST
+  url: "{{baseUrl}}/category"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"name": "Bruno Variant global category"}
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("vGlobal", String(res.getBody().id));
+        }
+    - type: tests
+      code: |-
+        test("Variant create global category", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.id).to.be.a("number");
+          expect(body.name).to.equal("Bruno Variant global category");
+          expect(body.user_id).to.equal(null);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

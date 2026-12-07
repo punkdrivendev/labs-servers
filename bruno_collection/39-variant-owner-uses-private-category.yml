@@ -1,0 +1,35 @@
+info:
+  name: "Variant owner uses private category"
+  type: http
+  seq: 39
+http:
+  method: POST
+  url: "{{baseUrl}}/record"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"user_id": {{vUserA}}, "category_id": {{vCatA}}, "amount": "12.50"}
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("vRecordA", String(res.getBody().id));
+        }
+    - type: tests
+      code: |-
+        test("Variant owner uses private category", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.user_id).to.equal(Number(bru.getVar("vUserA")));
+          expect(body.category_id).to.equal(Number(bru.getVar("vCatA")));
+          expect(body.amount).to.equal("12.50");
+          expect(body.id).to.be.a("number");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
