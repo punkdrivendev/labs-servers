@@ -35,7 +35,7 @@ class UserCreate(InputSchema):
 
 
 class CategoryCreate(UserCreate):
-    pass
+    user_id: PositiveId | None = None
 
 
 class RecordCreate(InputSchema):
@@ -44,11 +44,10 @@ class RecordCreate(InputSchema):
     amount: Amount
 
 
-class RecordFilter(InputSchema):
+class UserFilter(InputSchema):
     user_id: PositiveId | None = None
-    category_id: PositiveId | None = None
 
-    @field_validator("user_id", "category_id", mode="before")
+    @field_validator("user_id", "category_id", mode="before", check_fields=False)
     @classmethod
     def parse_id(cls, value):
         if isinstance(value, str):
@@ -59,6 +58,10 @@ class RecordFilter(InputSchema):
         return value
 
 
+class RecordFilter(UserFilter):
+    category_id: PositiveId | None = None
+
+
 class UserDTO(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -67,7 +70,7 @@ class UserDTO(BaseModel):
 
 
 class CategoryDTO(UserDTO):
-    pass
+    user_id: PositiveId | None = None
 
 
 class RecordDTO(BaseModel):

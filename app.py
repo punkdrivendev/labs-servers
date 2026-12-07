@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 from flask import Flask, jsonify, request
 from pydantic import ValidationError
-from sqlalchemy import select, text
+from sqlalchemy import or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from database import SessionLocal, engine
@@ -15,6 +15,7 @@ from schemas import (
     RecordFilter,
     UserCreate,
     UserDTO,
+    UserFilter,
 )
 
 app = Flask(__name__)
@@ -120,8 +121,23 @@ def delete_user(user_id):
 
 @app.get("/category")
 def list_categories():
+    try:
+        filters = UserFilter.model_validate(request.args.to_dict())
+    except ValidationError as exc:
+        return validation_error(exc)
+
+    user_id = filters.user_id
+    query = select(Category).order_by(Category.id)
     with SessionLocal() as session:
-        categories = session.scalars(select(Category).order_by(Category.id)).all()
+        if user_id is None:
+            query = query.where(Category.user_id.is_(None))
+        else:
+            if session.get(User, user_id) is None:
+                return error_response("user_not_found", "User not found", 404)
+            query = query.where(
+                or_(Category.user_id.is_(None), Category.user_id == user_id)
+            )
+        categories = session.scalars(query).all()
         return jsonify([serialize_category(category) for category in categories]), 200
 
 
@@ -133,7 +149,9 @@ def create_category():
         return validation_error(exc)
 
     with SessionLocal() as session:
-        category = Category(name=data.name)
+        if data.user_id is not None and session.get(User, data.user_id) is None:
+            return error_response("user_not_found", "User not found", 404)
+        category = Category(**data.model_dump())
         session.add(category)
         session.commit()
         return jsonify(serialize_category(category)), 201
@@ -141,10 +159,17 @@ def create_category():
 
 @app.delete("/category/<int:category_id>")
 def delete_category(category_id):
+    try:
+        filters = UserFilter.model_validate(request.args.to_dict())
+    except ValidationError as exc:
+        return validation_error(exc)
+
     with SessionLocal() as session:
         category = session.get(Category, category_id)
         if category is None:
             return error_response("category_not_found", "Category not found", 404)
+        if category.user_id is not None and category.user_id != filters.user_id:
+            return error_response("forbidden", "Category belongs to another user", 403)
         session.delete(category)
         session.commit()
         return "", 204
@@ -160,8 +185,11 @@ def create_record():
     with SessionLocal() as session:
         if session.get(User, data.user_id) is None:
             return error_response("user_not_found", "User not found", 404)
-        if session.get(Category, data.category_id) is None:
+        category = session.get(Category, data.category_id)
+        if category is None:
             return error_response("category_not_found", "Category not found", 404)
+        if category.user_id is not None and category.user_id != data.user_id:
+            return error_response("forbidden", "Category belongs to another user", 403)
 
         record = Record(**data.model_dump())
         session.add(record)
