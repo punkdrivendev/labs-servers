@@ -1,0 +1,7 @@
+opencollection: 1.0.0
+info:
+  name: Expense API
+request:
+  variables:
+    - name: baseUrl
+      value: http://localhost:8080

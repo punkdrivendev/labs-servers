@@ -1,0 +1,36 @@
+info:
+  name: "Create record A"
+  type: http
+  seq: 12
+http:
+  method: POST
+  url: "{{baseUrl}}/record"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"user_id": {{userA}}, "category_id": {{categoryA}}, "amount": "150.50"}
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("recordA", String(res.getBody().id));
+        }
+    - type: tests
+      code: |-
+        test("Create record A", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.id).to.be.a("number");
+          expect(body.user_id).to.equal(Number(bru.getVar("userA")));
+          expect(body.category_id).to.equal(Number(bru.getVar("categoryA")));
+          expect(body.amount).to.equal("150.50");
+          expect(body.created_at).to.match(/(?:Z|\+00:00)$/);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

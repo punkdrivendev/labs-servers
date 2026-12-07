@@ -1,0 +1,18 @@
+info:
+  name: "Delete user B"
+  type: http
+  seq: 26
+http:
+  method: DELETE
+  url: "{{baseUrl}}/user/{{userB}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Delete user B", function () {
+          expect(res.getStatus()).to.equal(204);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

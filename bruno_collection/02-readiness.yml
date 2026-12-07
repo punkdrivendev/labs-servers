@@ -1,0 +1,23 @@
+info:
+  name: "Readiness"
+  type: http
+  seq: 2
+http:
+  method: GET
+  url: "{{baseUrl}}/healthz/ready"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Readiness", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.status).to.equal("ready");
+          expect(body.database).to.equal("not_connected_yet");
+          expect(body.timestamp).to.match(/(?:Z|\+00:00)$/);
+          expect(Number.isNaN(Date.parse(body.timestamp))).to.equal(false);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

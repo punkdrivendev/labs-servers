@@ -1,0 +1,18 @@
+info:
+  name: "Delete category B"
+  type: http
+  seq: 24
+http:
+  method: DELETE
+  url: "{{baseUrl}}/category/{{categoryB}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Delete category B", function () {
+          expect(res.getStatus()).to.equal(204);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
