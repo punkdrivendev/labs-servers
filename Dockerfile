@@ -12,4 +12,4 @@ COPY . .
 
 EXPOSE 8080
 
-CMD ["python", "app.py"]
+CMD ["sh", "-c", "alembic upgrade head && exec python app.py"]
