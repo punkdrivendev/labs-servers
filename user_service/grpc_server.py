@@ -38,7 +38,7 @@ class AuthService(auth_pb2_grpc.AuthServiceServicer):
 def start_grpc_server(app, address="[::]:50051"):
     roles = {
         "/auth.AuthService/ValidateToken": ("user", "auditor", "admin"),
-        "/auth.AuthService/CheckUser": ("user", "admin"),
+        "/auth.AuthService/CheckUser": ("user", "auditor", "admin"),
     }
     server = grpc.server(
         ThreadPoolExecutor(max_workers=10),

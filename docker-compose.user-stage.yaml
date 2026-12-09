@@ -12,6 +12,7 @@ services:
     depends_on:
       user-db:
         condition: service_healthy
+    networks: [services, user_private]
   user-db:
     image: postgres:16
     environment:
@@ -25,5 +26,42 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    networks: [user_private]
+  expense-service:
+    build:
+      context: .
+      dockerfile: expense_service/Dockerfile
+    ports:
+      - "127.0.0.1:8081:8080"
+    environment:
+      DATABASE_URL: postgresql+psycopg://expense_app:expense_password@expense-db:5432/expense_db
+      USER_GRPC_ADDRESS: user-service:50051
+    depends_on:
+      expense-db:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+    networks: [services, expense_private]
+  expense-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: expense_db
+      POSTGRES_USER: expense_app
+      POSTGRES_PASSWORD: expense_password
+    volumes:
+      - expense_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U expense_app -d expense_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [expense_private]
+networks:
+  services:
+  user_private:
+    internal: true
+  expense_private:
+    internal: true
 volumes:
   user_data:
+  expense_data:
