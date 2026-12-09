@@ -1,0 +1,10 @@
+services:
+  user-service:
+    ports: !override
+      - "127.0.0.1:18082:8080"
+      - "127.0.0.1:15051:50051"
+    environment:
+      JWT_SECRET_KEY: lab5-test-only-secret-not-for-production-2026
+  expense-service:
+    ports: !override
+      - "127.0.0.1:18081:8080"
