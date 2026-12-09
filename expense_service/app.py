@@ -11,6 +11,7 @@ from werkzeug.routing import IntegerConverter
 from .database import SessionLocal, engine
 from .grpc_client import check_user, validate_token
 from .models import Category, Record
+from .rpc import dispatch_rpc
 from .schemas import (
     CategoryCreate,
     CategoryDTO,
@@ -48,8 +49,16 @@ def grpc_error(exc):
 
 @app.before_request
 def authenticate_request():
-    if request.endpoint is None or request.endpoint in PUBLIC_ENDPOINTS:
+    if (
+        request.endpoint is None
+        or request.endpoint in PUBLIC_ENDPOINTS
+        or request.endpoint == "rpc_endpoint"
+    ):
         return None
+    return authenticate_actor()
+
+
+def authenticate_actor():
     authorization = request.headers.get("Authorization", "")
     parts = authorization.split()
     if len(parts) != 2 or parts[0].lower() != "bearer":
@@ -224,10 +233,14 @@ def delete_category(category_id):
 
 
 @app.post("/record")
-@roles_required("user", "admin")
 def create_record():
+    return create_record_data(request.get_json(silent=True))
+
+
+@roles_required("user", "admin")
+def create_record_data(payload):
     try:
-        data = RecordCreate.model_validate(request.get_json(silent=True))
+        data = RecordCreate.model_validate(payload)
     except ValidationError as exc:
         return validation_error(exc)
 
@@ -313,6 +326,17 @@ def filter_records():
                 return error_response("category_not_found", "Category not found", 404)
         records = session.scalars(query).all()
         return jsonify([serialize_record(record) for record in records]), 200
+
+
+@app.post("/rpc")
+def rpc_endpoint():
+    return dispatch_rpc(
+        request.get_data(),
+        authenticate_actor,
+        create_record_data,
+        get_record,
+        grpc_error,
+    )
 
 
 if __name__ == "__main__":
