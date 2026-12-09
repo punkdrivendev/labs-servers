@@ -7,23 +7,12 @@ on:
     branches: ["main", "master"]
 
 jobs:
-  lint-and-build:
+  integration-tests:
     runs-on: ubuntu-latest
 
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: expense_user
-          POSTGRES_PASSWORD: expense_password
-          POSTGRES_DB: expense_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U expense_user -d expense_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+    env:
+      JWT_SECRET_KEY: lab5-test-only-secret-not-for-production-2026
+      COMPOSE_PROJECT_NAME: lab5-test
 
     steps:
       - name: Checkout repository
@@ -40,13 +29,37 @@ jobs:
       - name: Run Ruff
         run: ruff check .
 
-      - name: Run Pytest
-        env:
-          TEST_DATABASE_URL: postgresql+psycopg://expense_user:expense_password@localhost:5432/expense_test
-        run: python -m pytest -v
-
-      - name: Build Docker image
-        run: docker build -t expense-app:latest .
-
       - name: Validate Docker Compose
-        run: docker compose config
+        run: |
+          docker compose config --quiet
+          docker compose -f docker-compose.yaml -f docker-compose.test.yaml config --quiet
+
+      - name: Build and start microservices
+        run: |
+          docker compose -f docker-compose.yaml -f docker-compose.test.yaml up --build -d
+
+      - name: Wait for services
+        run: |
+          curl --retry 30 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:18082/healthz/ready
+          curl --retry 30 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:18081/healthz/ready
+
+      - name: Create test administrator
+        run: |
+          docker compose -f docker-compose.yaml -f docker-compose.test.yaml exec -T user-service \
+            flask --app user_service.app create-admin \
+            --username testadmin \
+            --name "Test Administrator" \
+            --password Lab5TestPassword123
+
+      - name: Run Pytest
+        run: python -m pytest tests/ -v
+
+      - name: Show logs on failure
+        if: failure()
+        run: |
+          docker compose -f docker-compose.yaml -f docker-compose.test.yaml logs
+
+      - name: Clean up
+        if: always()
+        run: |
+          docker compose -f docker-compose.yaml -f docker-compose.test.yaml down -v
