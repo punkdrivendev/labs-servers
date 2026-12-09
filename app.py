@@ -1,11 +1,20 @@
 from datetime import UTC, datetime
 
-from flask import Flask, jsonify, request
+import click
+from flask import Flask, g, jsonify, request
+from flask_jwt_extended import get_jwt, get_jwt_identity, verify_jwt_in_request
 from pydantic import ValidationError
 from sqlalchemy import or_, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from werkzeug.routing import IntegerConverter
 
-from auth import hash_password, init_auth, issue_access_token, verify_password
+from auth import (
+    hash_password,
+    init_auth,
+    issue_access_token,
+    roles_required,
+    verify_password,
+)
 from database import SessionLocal, engine
 from models import Category, Record, User
 from schemas import (
@@ -17,13 +26,79 @@ from schemas import (
     RecordDTO,
     RecordFilter,
     RegisterCreate,
+    RoleUpdate,
     UserCreate,
     UserDTO,
     UserFilter,
 )
 
-app = Flask(__name__)
+
+class PositiveIdConverter(IntegerConverter):
+    def __init__(self, url_map):
+        super().__init__(url_map, min=1, max=2147483647)
+
+
+app = Flask(__name__, static_folder=None)
+app.url_map.converters["id"] = PositiveIdConverter
 jwt = init_auth(app)
+
+
+PUBLIC_ENDPOINTS = {"liveness_check", "readiness_check", "register", "login"}
+
+
+@app.before_request
+def authenticate_request():
+    if request.endpoint is None or request.endpoint in PUBLIC_ENDPOINTS:
+        return None
+    verify_jwt_in_request()
+    try:
+        user_id = int(get_jwt_identity())
+    except (TypeError, ValueError):
+        return error_response("unauthorized", "Invalid access token", 401)
+    if not 0 < user_id <= 2147483647:
+        return error_response("unauthorized", "Invalid access token", 401)
+    with SessionLocal() as session:
+        user = session.get(User, user_id)
+        if (
+            user is None
+            or not user.password_hash
+            or user.role not in {"user", "auditor", "admin"}
+            or get_jwt().get("roles") != [user.role]
+        ):
+            return error_response("unauthorized", "Access token no longer valid", 401)
+        g.actor_id = user.id
+        g.actor_role = user.role
+    return None
+
+
+@app.cli.command("create-admin")
+@click.option("--username", prompt=True)
+@click.option("--name", prompt=True)
+@click.password_option()
+def create_admin(username, name, password):
+    """Create an administrator from the trusted server console."""
+    try:
+        data = RegisterCreate.model_validate(
+            {"username": username, "name": name, "password": password}
+        )
+    except ValidationError as exc:
+        raise click.ClickException("Invalid username, name or password") from exc
+    with SessionLocal() as session:
+        admin = User(
+            username=data.username,
+            name=data.name,
+            password_hash=hash_password(data.password),
+            role="admin",
+        )
+        session.add(admin)
+        try:
+            session.commit()
+        except IntegrityError as exc:
+            session.rollback()
+            raise click.ClickException(
+                "Could not create admin; username may already exist"
+            ) from exc
+        click.echo(f"Administrator created: {admin.username} (id={admin.id})")
 
 
 def error_response(code, message, status):
@@ -85,6 +160,10 @@ def readiness_check():
 
 @app.post("/register")
 def register():
+    return register_user()
+
+
+def register_user():
     try:
         data = RegisterCreate.model_validate(request.get_json(silent=True))
     except ValidationError as exc:
@@ -129,14 +208,17 @@ def login():
 
 
 @app.get("/users")
+@roles_required("auditor", "admin")
 def list_users():
     with SessionLocal() as session:
         users = session.scalars(select(User).order_by(User.id)).all()
         return jsonify([serialize_user(user) for user in users]), 200
 
 
-@app.get("/user/<int:user_id>")
+@app.get("/user/<id:user_id>")
 def get_user(user_id):
+    if g.actor_role == "user" and user_id != g.actor_id:
+        return error_response("user_not_found", "User not found", 404)
     with SessionLocal() as session:
         user = session.get(User, user_id)
         if user is None:
@@ -145,20 +227,29 @@ def get_user(user_id):
 
 
 @app.post("/user")
+@roles_required("admin")
 def create_user():
+    return register_user()
+
+
+@app.patch("/user/<id:user_id>/role")
+@roles_required("admin")
+def change_role(user_id):
     try:
-        data = UserCreate.model_validate(request.get_json(silent=True))
+        data = RoleUpdate.model_validate(request.get_json(silent=True))
     except ValidationError as exc:
         return validation_error(exc)
-
     with SessionLocal() as session:
-        user = User(name=data.name)
-        session.add(user)
+        user = session.get(User, user_id)
+        if user is None:
+            return error_response("user_not_found", "User not found", 404)
+        user.role = data.role
         session.commit()
-        return jsonify(serialize_user(user)), 201
+        return jsonify(serialize_user(user)), 200
 
 
-@app.delete("/user/<int:user_id>")
+@app.delete("/user/<id:user_id>")
+@roles_required("admin")
 def delete_user(user_id):
     with SessionLocal() as session:
         user = session.get(User, user_id)
@@ -177,11 +268,13 @@ def list_categories():
         return validation_error(exc)
 
     user_id = filters.user_id
+    if g.actor_role == "user":
+        if user_id is not None and user_id != g.actor_id:
+            return error_response("user_not_found", "User not found", 404)
+        user_id = g.actor_id
     query = select(Category).order_by(Category.id)
     with SessionLocal() as session:
-        if user_id is None:
-            query = query.where(Category.user_id.is_(None))
-        else:
+        if user_id is not None:
             if session.get(User, user_id) is None:
                 return error_response("user_not_found", "User not found", 404)
             query = query.where(
@@ -192,46 +285,73 @@ def list_categories():
 
 
 @app.post("/category")
+@roles_required("user", "admin")
 def create_category():
     try:
         data = CategoryCreate.model_validate(request.get_json(silent=True))
     except ValidationError as exc:
         return validation_error(exc)
-
+    owner_id = data.user_id if data.user_id is not None else g.actor_id
+    if g.actor_role == "user" and owner_id != g.actor_id:
+        return error_response("user_not_found", "User not found", 404)
     with SessionLocal() as session:
-        if data.user_id is not None and session.get(User, data.user_id) is None:
+        if session.get(User, owner_id) is None:
             return error_response("user_not_found", "User not found", 404)
-        category = Category(**data.model_dump())
+        category = Category(name=data.name, user_id=owner_id)
         session.add(category)
         session.commit()
         return jsonify(serialize_category(category)), 201
 
 
-@app.delete("/category/<int:category_id>")
+@app.post("/category/global")
+@roles_required("admin")
+def create_global_category():
+    try:
+        data = UserCreate.model_validate(request.get_json(silent=True))
+    except ValidationError as exc:
+        return validation_error(exc)
+    with SessionLocal() as session:
+        category = Category(name=data.name, user_id=None)
+        session.add(category)
+        session.commit()
+        return jsonify(serialize_category(category)), 201
+
+
+@app.delete("/category/<id:category_id>")
+@roles_required("user", "admin")
 def delete_category(category_id):
     try:
         filters = UserFilter.model_validate(request.args.to_dict())
     except ValidationError as exc:
         return validation_error(exc)
-
+    if g.actor_role == "user" and filters.user_id not in (None, g.actor_id):
+        return error_response("category_not_found", "Category not found", 404)
     with SessionLocal() as session:
         category = session.get(Category, category_id)
         if category is None:
             return error_response("category_not_found", "Category not found", 404)
-        if category.user_id is not None and category.user_id != filters.user_id:
-            return error_response("forbidden", "Category belongs to another user", 403)
+        if g.actor_role == "user":
+            if category.user_id is None:
+                return error_response(
+                    "forbidden", "Only admin may delete global categories", 403
+                )
+            if category.user_id != g.actor_id:
+                return error_response("category_not_found", "Category not found", 404)
         session.delete(category)
         session.commit()
         return "", 204
 
 
 @app.post("/record")
+@roles_required("user", "admin")
 def create_record():
     try:
         data = RecordCreate.model_validate(request.get_json(silent=True))
     except ValidationError as exc:
         return validation_error(exc)
 
+    if g.actor_role == "user" and data.user_id != g.actor_id:
+        return error_response("user_not_found", "User not found", 404)
     with SessionLocal() as session:
         if session.get(User, data.user_id) is None:
             return error_response("user_not_found", "User not found", 404)
@@ -239,7 +359,9 @@ def create_record():
         if category is None:
             return error_response("category_not_found", "Category not found", 404)
         if category.user_id is not None and category.user_id != data.user_id:
-            return error_response("forbidden", "Category belongs to another user", 403)
+            if g.actor_role == "user":
+                return error_response("category_not_found", "Category not found", 404)
+            return invalid_request("Category belongs to another user")
 
         record = Record(**data.model_dump())
         session.add(record)
@@ -247,20 +369,21 @@ def create_record():
         return jsonify(serialize_record(record)), 201
 
 
-@app.get("/record/<int:record_id>")
+@app.get("/record/<id:record_id>")
 def get_record(record_id):
     with SessionLocal() as session:
         record = session.get(Record, record_id)
-        if record is None:
+        if record is None or (g.actor_role == "user" and record.user_id != g.actor_id):
             return error_response("record_not_found", "Record not found", 404)
         return jsonify(serialize_record(record)), 200
 
 
-@app.delete("/record/<int:record_id>")
+@app.delete("/record/<id:record_id>")
+@roles_required("user", "admin")
 def delete_record(record_id):
     with SessionLocal() as session:
         record = session.get(Record, record_id)
-        if record is None:
+        if record is None or (g.actor_role == "user" and record.user_id != g.actor_id):
             return error_response("record_not_found", "Record not found", 404)
         session.delete(record)
         session.commit()
@@ -291,6 +414,10 @@ def filter_records():
 
     user_id = filters.user_id
     category_id = filters.category_id
+    if g.actor_role == "user":
+        if user_id is not None and user_id != g.actor_id:
+            return error_response("user_not_found", "User not found", 404)
+        user_id = g.actor_id
 
     query = select(Record).order_by(Record.id)
     if user_id is not None:
@@ -299,6 +426,10 @@ def filter_records():
         query = query.where(Record.category_id == category_id)
 
     with SessionLocal() as session:
+        if g.actor_role == "user" and category_id is not None:
+            category = session.get(Category, category_id)
+            if category is not None and category.user_id not in (None, g.actor_id):
+                return error_response("category_not_found", "Category not found", 404)
         records = session.scalars(query).all()
         return jsonify([serialize_record(record) for record in records]), 200
 

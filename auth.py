@@ -1,9 +1,10 @@
 import os
 from datetime import timedelta
+from functools import wraps
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from flask import jsonify
+from flask import g, jsonify
 from flask_jwt_extended import JWTManager, create_access_token
 
 password_hasher = PasswordHasher()
@@ -57,3 +58,21 @@ def init_auth(app):
         return unauthorized("Access token expired")
 
     return jwt
+
+
+def roles_required(*roles):
+    def decorator(fn):
+        @wraps(fn)
+        def wrapper(*args, **kwargs):
+            if g.actor_role not in roles:
+                return jsonify(
+                    {
+                        "error": "forbidden",
+                        "message": "Access denied: insufficient privileges",
+                    }
+                ), 403
+            return fn(*args, **kwargs)
+
+        return wrapper
+
+    return decorator

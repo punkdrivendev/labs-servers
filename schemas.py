@@ -67,9 +67,15 @@ class UserDTO(BaseModel):
 
     id: PositiveId
     name: Name
+    username: str | None = None
+    role: Literal["user", "auditor", "admin"]
 
 
-class CategoryDTO(UserDTO):
+class CategoryDTO(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: PositiveId
+    name: Name
     user_id: PositiveId | None = None
 
 
@@ -112,4 +118,8 @@ class LoginCreate(InputSchema):
 
 class AuthUserDTO(UserDTO):
     username: Username
+    role: Literal["user", "auditor", "admin"]
+
+
+class RoleUpdate(InputSchema):
     role: Literal["user", "auditor", "admin"]
