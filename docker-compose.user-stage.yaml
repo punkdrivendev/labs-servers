@@ -8,6 +8,7 @@ services:
       - "127.0.0.1:50051:50051"
     environment:
       DATABASE_URL: postgresql+psycopg://user_app:user_password@user-db:5432/user_db
+      EXPENSE_GRPC_ADDRESS: expense-service:50052
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
     depends_on:
       user-db:

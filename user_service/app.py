@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
 import click
+import grpc
 from flask import Flask, g, jsonify, request
 from flask_jwt_extended import get_jwt, get_jwt_identity, verify_jwt_in_request
 from pydantic import ValidationError
@@ -16,6 +17,7 @@ from .auth import (
     verify_password,
 )
 from .database import SessionLocal, engine
+from .expense_client import cleanup_user
 from .models import User
 from .schemas import AuthUserDTO, LoginCreate, RegisterCreate, RoleUpdate, UserDTO
 
@@ -232,9 +234,23 @@ def change_role(user_id):
 @roles_required("admin")
 def delete_user(user_id):
     with SessionLocal() as session:
-        user = session.get(User, user_id)
+        user = session.get(User, user_id, with_for_update=True)
         if user is None:
             return error_response("user_not_found", "User not found", 404)
+        try:
+            cleaned = cleanup_user(user_id, request.headers.get("Authorization", ""))
+        except grpc.RpcError as exc:
+            if exc.code() == grpc.StatusCode.UNAUTHENTICATED:
+                return error_response("unauthorized", "Invalid access token", 401)
+            if exc.code() == grpc.StatusCode.PERMISSION_DENIED:
+                return error_response("forbidden", "Insufficient privileges", 403)
+            return error_response(
+                "expense_service_unavailable", "Expense Service unavailable", 503
+            )
+        if not cleaned:
+            return error_response(
+                "expense_cleanup_failed", "Expense cleanup failed", 503
+            )
         session.delete(user)
         session.commit()
         return "", 204

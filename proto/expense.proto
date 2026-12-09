@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package expense;
+
+service ExpenseMaintenance {
+  rpc CleanupUser (CleanupUserRequest) returns (CleanupUserResponse);
+}
+
+message CleanupUserRequest {
+  int32 user_id = 1;
+}
+
+message CleanupUserResponse {
+  bool success = 1;
+}
