@@ -1,0 +1,24 @@
+info:
+  name: "Admin list users"
+  type: http
+  seq: 7
+http:
+  method: GET
+  url: "{{userUrl}}/users"
+  headers:
+    - name: Authorization
+      value: "Bearer {{adminToken}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Admin list users", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body).to.be.an("array");
+          expect(body.some(x => x.role === "admin")).to.equal(true);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

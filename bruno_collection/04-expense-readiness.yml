@@ -1,0 +1,17 @@
+info:
+  name: Expense Readiness
+  type: http
+  seq: 4
+http:
+  method: GET
+  url: '{{expenseUrl}}/healthz/ready'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"Readiness\", function () {\n  expect(res.getStatus()).to.equal(200);\n\
+      \  const body = res.getBody();\n  expect(body.status).to.equal(\"ready\");\n\
+      \  expect(body.database).to.equal(\"connected\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

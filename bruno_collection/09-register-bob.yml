@@ -1,0 +1,33 @@
+info:
+  name: "Register Bob"
+  type: http
+  seq: 9
+http:
+  method: POST
+  url: "{{userUrl}}/register"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"name": "Bruno Bob", "username": "{{nameBob}}", "password": "BrunoTestOnly123"}
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("idBob", String(res.getBody().id));
+        }
+    - type: tests
+      code: |-
+        test("Register Bob", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.role).to.equal("user");
+          expect(body).not.to.have.property("password_hash");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

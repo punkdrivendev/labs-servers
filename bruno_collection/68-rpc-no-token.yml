@@ -1,0 +1,23 @@
+info:
+  name: RPC no token
+  type: http
+  seq: 68
+http:
+  method: POST
+  url: '{{expenseUrl}}/rpc'
+  headers:
+  - name: Content-Type
+    value: application/json
+  body:
+    type: json
+    data: '{"jsonrpc":"2.0","method":"get_record","params":{"record_id":{{rpcRecord}}},"id":7}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"RPC no token\", function () {\n  expect(res.getStatus()).to.equal(200);\n\
+      \  const body = res.getBody();\n  expect(body.error.code).to.equal(-32001);\n\
+      });"
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

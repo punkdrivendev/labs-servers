@@ -1,0 +1,21 @@
+info:
+  name: "User deletes own record"
+  type: http
+  seq: 70
+http:
+  method: DELETE
+  url: "{{expenseUrl}}/record/{{recAliceprivate}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenAlice}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("User deletes own record", function () {
+          expect(res.getStatus()).to.equal(204);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

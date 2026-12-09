@@ -1,0 +1,27 @@
+info:
+  name: RPC batch create
+  type: http
+  seq: 63
+http:
+  method: POST
+  url: '{{expenseUrl}}/rpc'
+  headers:
+  - name: Content-Type
+    value: application/json
+  - name: Authorization
+    value: Bearer {{tokenAlice}}
+  body:
+    type: json
+    data: '[{"jsonrpc":"2.0","method":"create_record","params":{"user_id":{{idAlice}},"category_id":{{catGlobal}},"amount":100.0},"id":1},{"jsonrpc":"2.0","method":"create_record","params":{"user_id":{{idAlice}},"category_id":{{catGlobal}},"amount":45.5},"id":2}]'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"RPC batch create\", function () {\n  expect(res.getStatus()).to.equal(200);\n\
+      \  const body = res.getBody();\n  expect(body).to.have.lengthOf(2); expect(body.map(x\
+      \ => x.id)).to.have.members([1,2]); expect(body.every(x => x.result.status ===\
+      \ \"created\")).to.equal(true); expect(body[0].result.record_id).not.to.equal(body[1].result.record_id);\n\
+      });"
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

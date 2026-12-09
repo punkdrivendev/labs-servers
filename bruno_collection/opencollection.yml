@@ -1,7 +1,18 @@
 opencollection: 1.0.0
 info:
-  name: Expense API - Lab 4
+  name: Expense API - Lab 5
+config:
+  protobuf:
+    protoFiles:
+      - type: file
+        path: proto/auth.proto
 request:
   variables:
-    - name: baseUrl
-      value: http://localhost:8080
+    - name: userUrl
+      value: http://localhost:8082
+    - name: expenseUrl
+      value: http://localhost:8081
+    - name: grpcUrl
+      value: grpc://localhost:50051
+    - name: grpcUserId
+      value: "2"

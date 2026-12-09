@@ -1,0 +1,16 @@
+info:
+  name: grpc-validate
+  type: grpc
+  seq: 81
+  tags:
+  - grpc
+grpc:
+  url: '{{grpcUrl}}'
+  method: auth.AuthService/ValidateToken
+  methodType: unary
+  protoFilePath: proto/auth.proto
+  metadata:
+  - name: authorization
+    value: Bearer {{adminToken}}
+  message: '{}'
+docs: 'Expected: OK (0), isValid=true, roles=[admin].'

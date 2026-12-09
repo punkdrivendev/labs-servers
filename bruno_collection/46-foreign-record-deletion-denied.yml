@@ -1,0 +1,23 @@
+info:
+  name: "Foreign record deletion denied"
+  type: http
+  seq: 46
+http:
+  method: DELETE
+  url: "{{expenseUrl}}/record/{{recBobprivate}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenAlice}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Foreign record deletion denied", function () {
+          expect(res.getStatus()).to.equal(404);
+          const body = res.getBody();
+          expect(body.error).to.equal("record_not_found");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

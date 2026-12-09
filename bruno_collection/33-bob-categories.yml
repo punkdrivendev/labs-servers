@@ -1,0 +1,24 @@
+info:
+  name: "Bob categories"
+  type: http
+  seq: 33
+http:
+  method: GET
+  url: "{{expenseUrl}}/category"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenBob}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Bob categories", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.map(x => x.id)).to.include.members([Number(bru.getVar("catGlobal")), Number(bru.getVar("catBob"))]);
+          expect(body.map(x => x.id)).not.to.include(Number(bru.getVar("catAlice")));
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

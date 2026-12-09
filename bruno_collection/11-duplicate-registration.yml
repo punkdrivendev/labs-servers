@@ -1,0 +1,27 @@
+info:
+  name: "Duplicate registration"
+  type: http
+  seq: 11
+http:
+  method: POST
+  url: "{{userUrl}}/register"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"name": "Bruno Alice", "username": "{{nameAlice}}", "password": "BrunoTestOnly123"}
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Duplicate registration", function () {
+          expect(res.getStatus()).to.equal(409);
+          const body = res.getBody();
+          expect(body.error).to.equal("username_taken");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

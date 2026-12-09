@@ -1,0 +1,14 @@
+info:
+  name: grpc-no-token
+  type: grpc
+  seq: 83
+  tags:
+  - grpc
+grpc:
+  url: '{{grpcUrl}}'
+  method: auth.AuthService/ValidateToken
+  methodType: unary
+  protoFilePath: proto/auth.proto
+  metadata: []
+  message: '{}'
+docs: 'Expected: UNAUTHENTICATED (16).'

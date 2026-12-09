@@ -1,0 +1,25 @@
+info:
+  name: RPC auditor denied
+  type: http
+  seq: 69
+http:
+  method: POST
+  url: '{{expenseUrl}}/rpc'
+  headers:
+  - name: Content-Type
+    value: application/json
+  - name: Authorization
+    value: Bearer {{tokenAuditor}}
+  body:
+    type: json
+    data: '{"jsonrpc":"2.0","method":"create_record","params":{"user_id":{{idAlice}},"category_id":{{catGlobal}},"amount":100.0},"id":1}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"RPC auditor denied\", function () {\n  expect(res.getStatus()).to.equal(200);\n\
+      \  const body = res.getBody();\n  expect(body.error.code).to.equal(-32003);\n\
+      });"
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

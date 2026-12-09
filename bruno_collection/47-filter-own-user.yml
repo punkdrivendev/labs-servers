@@ -1,0 +1,23 @@
+info:
+  name: "Filter own user"
+  type: http
+  seq: 47
+http:
+  method: GET
+  url: "{{expenseUrl}}/record?user_id={{idAlice}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenAlice}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Filter own user", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.map(x => x.id)).to.have.members([Number(bru.getVar("recAliceprivate")), Number(bru.getVar("recAliceglobal"))]);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

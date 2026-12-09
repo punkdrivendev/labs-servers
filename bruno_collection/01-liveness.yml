@@ -4,7 +4,7 @@ info:
   seq: 1
 http:
   method: GET
-  url: "{{baseUrl}}/healthz/live"
+  url: "{{userUrl}}/healthz/live"
 runtime:
   scripts:
     - type: after-response

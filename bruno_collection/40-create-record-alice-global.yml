@@ -1,0 +1,35 @@
+info:
+  name: "Create record Alice global"
+  type: http
+  seq: 40
+http:
+  method: POST
+  url: "{{expenseUrl}}/record"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenAlice}}"
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"user_id":{{idAlice}},"category_id":{{catGlobal}},"amount":"12.34"}
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("recAliceglobal", String(res.getBody().id));
+        }
+    - type: tests
+      code: |-
+        test("Create record Alice global", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.user_id).to.equal(Number(bru.getVar("idAlice")));
+          expect(Number(body.amount)).to.equal(12.34);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

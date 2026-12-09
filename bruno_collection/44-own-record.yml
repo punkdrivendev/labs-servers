@@ -1,0 +1,23 @@
+info:
+  name: "Own record"
+  type: http
+  seq: 44
+http:
+  method: GET
+  url: "{{expenseUrl}}/record/{{recAliceprivate}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenAlice}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Own record", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.id).to.equal(Number(bru.getVar("recAliceprivate")));
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

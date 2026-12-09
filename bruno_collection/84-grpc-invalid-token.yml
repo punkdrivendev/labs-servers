@@ -1,0 +1,16 @@
+info:
+  name: grpc-invalid-token
+  type: grpc
+  seq: 84
+  tags:
+  - grpc
+grpc:
+  url: '{{grpcUrl}}'
+  method: auth.AuthService/ValidateToken
+  methodType: unary
+  protoFilePath: proto/auth.proto
+  metadata:
+  - name: authorization
+    value: Bearer invalid
+  message: '{}'
+docs: 'Expected: UNAUTHENTICATED (16).'

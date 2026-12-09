@@ -4,7 +4,7 @@ info:
   seq: 2
 http:
   method: GET
-  url: "{{baseUrl}}/healthz/ready"
+  url: "{{userUrl}}/healthz/ready"
 runtime:
   scripts:
     - type: tests

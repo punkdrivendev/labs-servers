@@ -1,0 +1,23 @@
+info:
+  name: "Reject old role token"
+  type: http
+  seq: 18
+http:
+  method: GET
+  url: "{{userUrl}}/users"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenAuditor}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Reject old role token", function () {
+          expect(res.getStatus()).to.equal(401);
+          const body = res.getBody();
+          expect(body.error).to.equal("unauthorized");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

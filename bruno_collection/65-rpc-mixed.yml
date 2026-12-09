@@ -1,0 +1,26 @@
+info:
+  name: RPC mixed batch
+  type: http
+  seq: 65
+http:
+  method: POST
+  url: '{{expenseUrl}}/rpc'
+  headers:
+  - name: Content-Type
+    value: application/json
+  - name: Authorization
+    value: Bearer {{tokenAlice}}
+  body:
+    type: json
+    data: '[{"jsonrpc":"2.0","method":"get_record","params":{"record_id":{{rpcRecord}}},"id":4},{"jsonrpc":"2.0","method":"unknown","id":5}]'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"RPC mixed batch\", function () {\n  expect(res.getStatus()).to.equal(200);\n\
+      \  const body = res.getBody();\n  expect(body).to.have.lengthOf(2); expect(body.find(x\
+      \ => x.id === 4).result.id).to.equal(Number(bru.getVar(\"rpcRecord\"))); expect(body.find(x\
+      \ => x.id === 5).error.code).to.equal(-32601);\n});"
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

@@ -1,0 +1,21 @@
+info:
+  name: "Cleanup Auditor"
+  type: http
+  seq: 79
+http:
+  method: DELETE
+  url: "{{userUrl}}/user/{{idAuditor}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{adminToken}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Cleanup Auditor", function () {
+          expect(res.getStatus()).to.equal(204);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

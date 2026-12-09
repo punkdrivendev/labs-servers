@@ -1,0 +1,34 @@
+info:
+  name: "Create private Alice"
+  type: http
+  seq: 30
+http:
+  method: POST
+  url: "{{expenseUrl}}/category"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenAlice}}"
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"name": "Bruno private Alice"}
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("catAlice", String(res.getBody().id));
+        }
+    - type: tests
+      code: |-
+        test("Create private Alice", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.user_id).to.equal(Number(bru.getVar("idAlice")));
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

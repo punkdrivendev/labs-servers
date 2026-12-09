@@ -1,0 +1,17 @@
+info:
+  name: grpc-check-user
+  type: grpc
+  seq: 82
+  tags:
+  - grpc
+grpc:
+  url: '{{grpcUrl}}'
+  method: auth.AuthService/CheckUser
+  methodType: unary
+  protoFilePath: proto/auth.proto
+  metadata:
+  - name: authorization
+    value: Bearer {{adminToken}}
+  message: '{"userId": {{grpcUserId}}}'
+docs: 'Set grpcUserId to the ID returned by ValidateToken or another existing user.
+  Expected: OK (0), exists=true.'

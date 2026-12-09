@@ -1,0 +1,28 @@
+info:
+  name: RPC single create
+  type: http
+  seq: 62
+http:
+  method: POST
+  url: '{{expenseUrl}}/rpc'
+  headers:
+  - name: Content-Type
+    value: application/json
+  - name: Authorization
+    value: Bearer {{tokenAlice}}
+  body:
+    type: json
+    data: '{"jsonrpc":"2.0","method":"create_record","params":{"user_id":{{idAlice}},"category_id":{{catGlobal}},"amount":100.0},"id":1}'
+runtime:
+  scripts:
+  - type: after-response
+    code: const body = res.getBody(); if (body.result) bru.setVar("rpcRecord", String(body.result.record_id));
+  - type: tests
+    code: "test(\"RPC single create\", function () {\n  expect(res.getStatus()).to.equal(200);\n\
+      \  const body = res.getBody();\n  expect(body.jsonrpc).to.equal(\"2.0\"); expect(body.id).to.equal(1);\
+      \ expect(body.result.status).to.equal(\"created\"); expect(body.result.record_id).to.be.a(\"\
+      number\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

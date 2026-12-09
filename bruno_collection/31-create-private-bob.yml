@@ -1,0 +1,34 @@
+info:
+  name: "Create private Bob"
+  type: http
+  seq: 31
+http:
+  method: POST
+  url: "{{expenseUrl}}/category"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenBob}}"
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"name": "Bruno private Bob"}
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("catBob", String(res.getBody().id));
+        }
+    - type: tests
+      code: |-
+        test("Create private Bob", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.user_id).to.equal(Number(bru.getVar("idBob")));
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

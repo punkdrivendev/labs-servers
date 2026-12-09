@@ -1,0 +1,35 @@
+info:
+  name: "Create record Bob global"
+  type: http
+  seq: 41
+http:
+  method: POST
+  url: "{{expenseUrl}}/record"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenBob}}"
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"user_id":{{idBob}},"category_id":{{catGlobal}},"amount":"12.34"}
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("recBobglobal", String(res.getBody().id));
+        }
+    - type: tests
+      code: |-
+        test("Create record Bob global", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.user_id).to.equal(Number(bru.getVar("idBob")));
+          expect(Number(body.amount)).to.equal(12.34);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
