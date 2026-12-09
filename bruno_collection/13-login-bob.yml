@@ -1,0 +1,32 @@
+info:
+  name: "Login Bob"
+  type: http
+  seq: 13
+http:
+  method: POST
+  url: "{{baseUrl}}/login"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"username": "{{nameBob}}", "password": "BrunoTestOnly123"}
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 200) {
+          bru.setVar("tokenBob", String(res.getBody().access_token));
+        }
+    - type: tests
+      code: |-
+        test("Login Bob", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.access_token.split(".")).to.have.lengthOf(3);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

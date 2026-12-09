@@ -1,0 +1,21 @@
+info:
+  name: "Cleanup Alice"
+  type: http
+  seq: 68
+http:
+  method: DELETE
+  url: "{{baseUrl}}/user/{{idAlice}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{adminToken}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Cleanup Alice", function () {
+          expect(res.getStatus()).to.equal(204);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

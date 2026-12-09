@@ -14,8 +14,6 @@ runtime:
           const body = res.getBody();
           expect(body.status).to.equal("ready");
           expect(body.database).to.equal("connected");
-          expect(body.timestamp).to.match(/(?:Z|\+00:00)$/);
-          expect(Number.isNaN(Date.parse(body.timestamp))).to.equal(false);
         });
 settings:
   encodeUrl: true

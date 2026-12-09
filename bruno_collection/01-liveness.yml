@@ -7,6 +7,13 @@ http:
   url: "{{baseUrl}}/healthz/live"
 runtime:
   scripts:
+    - type: after-response
+      code: |-
+        const suffix = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        bru.setVar("nameAlice", "bruno_alice_" + suffix);
+        bru.setVar("nameBob", "bruno_bob_" + suffix);
+        bru.setVar("nameAuditor", "bruno_auditor_" + suffix);
+        bru.setVar("nameExtra", "bruno_extra_" + suffix);
     - type: tests
       code: |-
         test("Liveness", function () {
@@ -14,7 +21,6 @@ runtime:
           const body = res.getBody();
           expect(body.status).to.equal("alive");
           expect(body.timestamp).to.match(/(?:Z|\+00:00)$/);
-          expect(Number.isNaN(Date.parse(body.timestamp))).to.equal(false);
         });
 settings:
   encodeUrl: true

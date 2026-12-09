@@ -1,0 +1,21 @@
+info:
+  name: "User deletes own category"
+  type: http
+  seq: 62
+http:
+  method: DELETE
+  url: "{{baseUrl}}/category/{{catAlice}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenAlice}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("User deletes own category", function () {
+          expect(res.getStatus()).to.equal(204);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

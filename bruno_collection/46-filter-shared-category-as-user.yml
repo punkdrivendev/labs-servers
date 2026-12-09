@@ -1,0 +1,23 @@
+info:
+  name: "Filter shared category as user"
+  type: http
+  seq: 46
+http:
+  method: GET
+  url: "{{baseUrl}}/record?category_id={{catGlobal}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenAlice}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Filter shared category as user", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.map(x => x.id)).to.have.members([Number(bru.getVar("recAliceglobal"))]);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

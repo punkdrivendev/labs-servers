@@ -1,0 +1,34 @@
+info:
+  name: "Create global category"
+  type: http
+  seq: 27
+http:
+  method: POST
+  url: "{{baseUrl}}/category/global"
+  headers:
+    - name: Authorization
+      value: "Bearer {{adminToken}}"
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"name": "Bruno global"}
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("catGlobal", String(res.getBody().id));
+        }
+    - type: tests
+      code: |-
+        test("Create global category", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.user_id).to.equal(null);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

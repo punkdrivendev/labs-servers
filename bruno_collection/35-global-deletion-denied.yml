@@ -1,0 +1,23 @@
+info:
+  name: "Global deletion denied"
+  type: http
+  seq: 35
+http:
+  method: DELETE
+  url: "{{baseUrl}}/category/{{catGlobal}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenAlice}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Global deletion denied", function () {
+          expect(res.getStatus()).to.equal(403);
+          const body = res.getBody();
+          expect(body.error).to.equal("forbidden");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

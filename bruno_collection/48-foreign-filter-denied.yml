@@ -1,0 +1,23 @@
+info:
+  name: "Foreign filter denied"
+  type: http
+  seq: 48
+http:
+  method: GET
+  url: "{{baseUrl}}/record?user_id={{idBob}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenAlice}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Foreign filter denied", function () {
+          expect(res.getStatus()).to.equal(404);
+          const body = res.getBody();
+          expect(body.error).to.equal("user_not_found");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

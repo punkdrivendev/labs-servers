@@ -1,0 +1,27 @@
+info:
+  name: "Reject self promotion"
+  type: http
+  seq: 10
+http:
+  method: POST
+  url: "{{baseUrl}}/register"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"name": "Bruno Extra", "username": "{{nameExtra}}", "password": "BrunoTestOnly123", "role": "admin"}
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Reject self promotion", function () {
+          expect(res.getStatus()).to.equal(400);
+          const body = res.getBody();
+          expect(body.error).to.equal("invalid_request");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

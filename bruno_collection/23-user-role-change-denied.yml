@@ -1,0 +1,29 @@
+info:
+  name: "User role change denied"
+  type: http
+  seq: 23
+http:
+  method: PATCH
+  url: "{{baseUrl}}/user/{{idBob}}/role"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenAlice}}"
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"role": "admin"}
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("User role change denied", function () {
+          expect(res.getStatus()).to.equal(403);
+          const body = res.getBody();
+          expect(body.error).to.equal("forbidden");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

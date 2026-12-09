@@ -1,0 +1,29 @@
+info:
+  name: "Foreign category use denied"
+  type: http
+  seq: 40
+http:
+  method: POST
+  url: "{{baseUrl}}/record"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenAlice}}"
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"user_id":{{idAlice}},"category_id":{{catBob}},"amount":"12.34"}
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Foreign category use denied", function () {
+          expect(res.getStatus()).to.equal(404);
+          const body = res.getBody();
+          expect(body.error).to.equal("category_not_found");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

@@ -1,0 +1,23 @@
+info:
+  name: "Auditor filters all users"
+  type: http
+  seq: 53
+http:
+  method: GET
+  url: "{{baseUrl}}/record?category_id={{catGlobal}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenAuditor}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Auditor filters all users", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.map(x => x.id)).to.have.members([Number(bru.getVar("recAliceglobal")), Number(bru.getVar("recBobglobal"))]);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

@@ -1,6 +1,6 @@
 opencollection: 1.0.0
 info:
-  name: Expense API
+  name: Expense API - Lab 4
 request:
   variables:
     - name: baseUrl

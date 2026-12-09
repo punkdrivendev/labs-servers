@@ -1,0 +1,21 @@
+info:
+  name: "Admin deletes global category"
+  type: http
+  seq: 63
+http:
+  method: DELETE
+  url: "{{baseUrl}}/category/{{catGlobal}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{adminToken}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Admin deletes global category", function () {
+          expect(res.getStatus()).to.equal(204);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

@@ -1,0 +1,29 @@
+info:
+  name: "Promote auditor"
+  type: http
+  seq: 15
+http:
+  method: PATCH
+  url: "{{baseUrl}}/user/{{idAuditor}}/role"
+  headers:
+    - name: Authorization
+      value: "Bearer {{adminToken}}"
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {"role": "auditor"}
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Promote auditor", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.role).to.equal("auditor");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false

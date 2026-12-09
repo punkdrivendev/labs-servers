@@ -1,0 +1,23 @@
+info:
+  name: "Filter both parameters"
+  type: http
+  seq: 47
+http:
+  method: GET
+  url: "{{baseUrl}}/record?user_id={{idAlice}}&category_id={{catGlobal}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenAlice}}"
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Filter both parameters", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.map(x => x.id)).to.have.members([Number(bru.getVar("recAliceglobal"))]);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
