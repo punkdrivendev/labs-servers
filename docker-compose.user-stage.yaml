@@ -5,6 +5,7 @@ services:
       dockerfile: user_service/Dockerfile
     ports:
       - "127.0.0.1:8082:8080"
+      - "127.0.0.1:50051:50051"
     environment:
       DATABASE_URL: postgresql+psycopg://user_app:user_password@user-db:5432/user_db
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}

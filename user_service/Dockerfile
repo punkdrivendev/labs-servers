@@ -6,4 +6,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY user_service/ user_service/
 COPY proto/ proto/
 EXPOSE 8080 50051
-CMD ["sh", "-c", "alembic -c user_service/alembic.ini upgrade head && exec python -m user_service.app"]
+CMD ["sh", "-c", "alembic -c user_service/alembic.ini upgrade head && exec python -m user_service.run"]

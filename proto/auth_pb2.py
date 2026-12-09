@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x10proto/auth.proto\x12\x04\x61uth\"%\n\x14ValidateTokenRequest\x12\r\n\x05token\x18\x01 \x01(\t\"I\n\x15ValidateTokenResponse\x12\x10\n\x08is_valid\x18\x01 \x01(\x08\x12\x0f\n\x07user_id\x18\x02 \x01(\t\x12\r\n\x05roles\x18\x03 \x03(\t2W\n\x0b\x41uthService\x12H\n\rValidateToken\x12\x1a.auth.ValidateTokenRequest\x1a\x1b.auth.ValidateTokenResponseb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x10proto/auth.proto\x12\x04\x61uth\"%\n\x14ValidateTokenRequest\x12\r\n\x05token\x18\x01 \x01(\t\"I\n\x15ValidateTokenResponse\x12\x10\n\x08is_valid\x18\x01 \x01(\x08\x12\x0f\n\x07user_id\x18\x02 \x01(\t\x12\r\n\x05roles\x18\x03 \x03(\t\"#\n\x10\x43heckUserRequest\x12\x0f\n\x07user_id\x18\x01 \x01(\x05\"1\n\x11\x43heckUserResponse\x12\x0e\n\x06\x65xists\x18\x01 \x01(\x08\x12\x0c\n\x04role\x18\x02 \x01(\t2\x95\x01\n\x0b\x41uthService\x12H\n\rValidateToken\x12\x1a.auth.ValidateTokenRequest\x1a\x1b.auth.ValidateTokenResponse\x12<\n\tCheckUser\x12\x16.auth.CheckUserRequest\x1a\x17.auth.CheckUserResponseb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -35,6 +35,10 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_VALIDATETOKENREQUEST']._serialized_end=63
   _globals['_VALIDATETOKENRESPONSE']._serialized_start=65
   _globals['_VALIDATETOKENRESPONSE']._serialized_end=138
-  _globals['_AUTHSERVICE']._serialized_start=140
-  _globals['_AUTHSERVICE']._serialized_end=227
+  _globals['_CHECKUSERREQUEST']._serialized_start=140
+  _globals['_CHECKUSERREQUEST']._serialized_end=175
+  _globals['_CHECKUSERRESPONSE']._serialized_start=177
+  _globals['_CHECKUSERRESPONSE']._serialized_end=226
+  _globals['_AUTHSERVICE']._serialized_start=229
+  _globals['_AUTHSERVICE']._serialized_end=378
 # @@protoc_insertion_point(module_scope)
