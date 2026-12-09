@@ -3,22 +3,27 @@ from datetime import UTC, datetime
 from flask import Flask, jsonify, request
 from pydantic import ValidationError
 from sqlalchemy import or_, select, text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+from auth import hash_password, init_auth, issue_access_token, verify_password
 from database import SessionLocal, engine
 from models import Category, Record, User
 from schemas import (
+    AuthUserDTO,
     CategoryCreate,
     CategoryDTO,
+    LoginCreate,
     RecordCreate,
     RecordDTO,
     RecordFilter,
+    RegisterCreate,
     UserCreate,
     UserDTO,
     UserFilter,
 )
 
 app = Flask(__name__)
+jwt = init_auth(app)
 
 
 def error_response(code, message, status):
@@ -76,6 +81,51 @@ def readiness_check():
             "timestamp": datetime.now(UTC).isoformat(),
         }
     ), 200
+
+
+@app.post("/register")
+def register():
+    try:
+        data = RegisterCreate.model_validate(request.get_json(silent=True))
+    except ValidationError as exc:
+        return validation_error(exc)
+
+    with SessionLocal() as session:
+        user = User(
+            name=data.name,
+            username=data.username,
+            password_hash=hash_password(data.password),
+            role="user",
+        )
+        session.add(user)
+        try:
+            session.commit()
+        except IntegrityError as exc:
+            session.rollback()
+            if (
+                getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+                == "uq_users_username"
+            ):
+                return error_response("username_taken", "Username already exists", 409)
+            raise
+        return jsonify(AuthUserDTO.model_validate(user).model_dump(mode="json")), 201
+
+
+@app.post("/login")
+def login():
+    try:
+        data = LoginCreate.model_validate(request.get_json(silent=True))
+    except ValidationError as exc:
+        return validation_error(exc)
+
+    with SessionLocal() as session:
+        user = session.scalar(select(User).where(User.username == data.username))
+        if user is None or not verify_password(data.password, user.password_hash):
+            return error_response("unauthorized", "Invalid username or password", 401)
+        if user.role not in {"user", "auditor", "admin"}:
+            return error_response("unauthorized", "Invalid username or password", 401)
+        token = issue_access_token(user.id, user.role)
+        return jsonify({"access_token": token}), 200
 
 
 @app.get("/users")

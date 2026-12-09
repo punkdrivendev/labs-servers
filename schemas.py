@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import (
     AwareDatetime,
@@ -85,3 +85,31 @@ class RecordDTO(BaseModel):
     @field_serializer("created_at")
     def serialize_created_at(self, value: datetime) -> str:
         return value.astimezone(UTC).isoformat()
+
+
+Username = Annotated[
+    str,
+    StringConstraints(
+        strict=True,
+        strip_whitespace=True,
+        min_length=3,
+        max_length=80,
+        pattern=r"^[a-zA-Z0-9_.-]+$",
+    ),
+]
+Password = Annotated[str, StringConstraints(strict=True, min_length=8, max_length=128)]
+
+
+class RegisterCreate(UserCreate):
+    username: Username
+    password: Password
+
+
+class LoginCreate(InputSchema):
+    username: Username
+    password: Password
+
+
+class AuthUserDTO(UserDTO):
+    username: Username
+    role: Literal["user", "auditor", "admin"]
