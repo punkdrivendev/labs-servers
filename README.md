@@ -1,18 +1,21 @@
-## Лабораторна робота №3
+# Технології розроблення серверних компонентів
 
-Перенесення REST API на PostgreSQL із використанням
-SQLAlchemy ORM, Alembic та Pydantic.
+Серверний застосунок для обліку витрат користувачів.
 
-Реалізовано:
+## Використані технології
 
-- Збереження даних у PostgreSQL 16.
-- ORM-моделі зі зв'язками та каскадним видаленням.
-- Автоматичне застосування міграцій при запуску контейнера.
-- Валідацію вхідних даних та DTO через Pydantic.
-- Перевірку доступності БД через Readiness API.
-- Збереження даних між перезапусками контейнерів.
+Python 3.14, Flask, PostgreSQL 16, SQLAlchemy,
+Alembic, Pydantic, Argon2id, JWT, Pytest, Ruff,
+Docker Compose, Bruno OpenCollection, GitHub Actions.
 
-### Індивідуальний варіант
+## Лабораторні роботи
+
+- ЛР №1 — контейнеризація, Healthcheck API та CI.
+- ЛР №2 — REST API та In-Memory сховище.
+- ЛР №3 — PostgreSQL, ORM, міграції та DTO.
+- ЛР №4 — JWT-аутентифікація, RBAC та автоматизоване тестування.
+
+## Індивідуальний варіант
 
 N = 19
 
@@ -20,43 +23,156 @@ V = (19 % 3) + 1 = 2
 
 Варіант №2 — персональні та глобальні категорії.
 
-Глобальні категорії (user_id = NULL) доступні всім
-користувачам. Персональні категорії доступні лише
-їхньому власникові.
+Глобальні категорії доступні всім користувачам,
+персональні — їхньому власникові та відповідно
+до прав доступу адміністратора й аудитора.
 
-Створення глобальної категорії:
+## Запуск застосунку
+
+Створити файл `.env` із секретним ключем JWT
+(якщо файл ще не існує):
 
 ```bash
-curl -X POST http://localhost:8080/category \
+if [ ! -e .env ]; then
+  (umask 077; python -c 'import secrets; print("JWT_SECRET_KEY=" + secrets.token_hex(32))' > .env)
+fi
+```
+
+Запустити контейнери:
+
+```bash
+docker compose up --build -d
+```
+
+Адреса застосунку: http://localhost:8080
+
+Міграції Alembic застосовуються автоматично.
+Дані PostgreSQL зберігаються у volume `postgres_data`.
+
+Створення адміністратора:
+
+```bash
+docker compose exec app flask --app app create-admin --username admin --name Administrator
+```
+
+Зупинка застосунку:
+
+```bash
+docker compose down
+```
+
+## Аутентифікація
+
+Реєстрація:
+
+```bash
+curl -X POST http://localhost:8080/register \
   -H "Content-Type: application/json" \
-  -d '{"name":"Food"}'
+  -d '{"name":"Test User","username":"testuser","password":"TestPassword123"}'
 ```
 
-Створення персональної категорії для наявного користувача:
+Вхід:
 
 ```bash
-curl -X POST http://localhost:8080/category \
+curl -X POST http://localhost:8080/login \
   -H "Content-Type: application/json" \
-  -d '{"name":"Education","user_id":1}'
+  -d '{"username":"testuser","password":"TestPassword123"}'
 ```
 
-Отримання доступних користувачеві категорій:
+Отриманий JWT передається в заголовку
+`Authorization: Bearer <access_token>`.
+
+Паролі зберігаються у вигляді хешів Argon2id.
+Термін дії Access Token — одна година.
+
+## Рольова модель RBAC
+
+| Роль | Права доступу |
+|---|---|
+| user | Робота з власними даними |
+| auditor | Перегляд даних без можливості зміни |
+| admin | Повний доступ та керування ролями |
+
+Коди помилок доступу:
+
+- 401 — відсутній або недійсний токен.
+- 403 — недостатньо прав.
+- 404 — ресурс відсутній або недоступний користувачеві.
+
+## REST API
+
+| Метод | Ендпоінт |
+|---|---|
+| GET | `/healthz/live` |
+| GET | `/healthz/ready` |
+| POST | `/register` |
+| POST | `/login` |
+| GET | `/users` |
+| GET | `/user/<id>` |
+| POST | `/user` |
+| DELETE | `/user/<id>` |
+| PATCH | `/user/<id>/role` |
+| GET | `/category` |
+| POST | `/category` |
+| POST | `/category/global` |
+| DELETE | `/category/<id>` |
+| POST | `/record` |
+| GET | `/record/<id>` |
+| DELETE | `/record/<id>` |
+| GET | `/record?user_id=X&category_id=Y` |
+
+## Тестування
+
+### Pytest
+
+Одноразово створити окрему тестову базу:
 
 ```bash
-curl "http://localhost:8080/category?user_id=1"
+docker compose exec db createdb -U expense_user expense_test
 ```
 
-Використання чужої персональної категорії
-повертає HTTP 403 Forbidden.
+Запустити тести:
 
-### Тестування
+```bash
+docker compose build app
 
-Колекцію Bruno розширено до 56 HTTP-запитів.
+docker compose run --rm --no-deps \
+  -e TEST_DATABASE_URL=postgresql+psycopg://expense_user:expense_password@db:5432/expense_test \
+  app python -m pytest tests/ -v
+```
 
-Перевірено роботу REST API, валідацію даних,
-видимість категорій, обмеження доступу,
-каскадне видалення та збереження даних після
-перезапуску контейнерів.
+Результат локального тестування: 31/31.
 
-Дані PostgreSQL зберігаються у Docker volume
-`postgres_data`.
+### Bruno OpenCollection
+
+Колекція містить 70 HTTP-запитів у форматі YAML.
+
+Отримати JWT адміністратора:
+
+```bash
+ADMIN_TOKEN=$(python -c 'import json,getpass; print(json.dumps({"username":"admin","password":getpass.getpass("Admin password: ")}))' \
+  | curl -fsS -X POST http://localhost:8080/login \
+  -H "Content-Type: application/json" \
+  --data-binary @- \
+  | python -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+```
+
+Запустити колекцію:
+
+```bash
+cd bruno_collection
+bru run --env-var "adminToken=$ADMIN_TOKEN"
+cd ..
+```
+
+## GitHub Actions CI
+
+Автоматично виконуються:
+
+- Встановлення залежностей.
+- Статичний аналіз Ruff.
+- Запуск Pytest з PostgreSQL.
+- Збірка Docker-образу.
+- Перевірка Docker Compose.
+
+Залежності зафіксовано у `requirements.txt`.
