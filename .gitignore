@@ -4,3 +4,5 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 .env
+test_func.sh
+compose_test
