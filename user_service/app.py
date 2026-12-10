@@ -4,6 +4,7 @@ import click
 import grpc
 from flask import Flask, g, jsonify, request
 from flask_jwt_extended import get_jwt, get_jwt_identity, verify_jwt_in_request
+from opentelemetry import metrics
 from pydantic import ValidationError
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -28,6 +29,9 @@ class PositiveIdConverter(IntegerConverter):
 
 
 app = Flask(__name__, static_folder=None)
+users_registered = metrics.get_meter("user_service").create_counter(
+    "app.users.registered", description="Successfully registered users"
+)
 
 app.url_map.converters["id"] = PositiveIdConverter
 
@@ -169,6 +173,7 @@ def register_user():
             ):
                 return error_response("username_taken", "Username already exists", 409)
             raise
+        users_registered.add(1)
         return jsonify(AuthUserDTO.model_validate(user).model_dump(mode="json")), 201
 
 

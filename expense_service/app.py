@@ -3,6 +3,7 @@ from functools import wraps
 
 import grpc
 from flask import Flask, g, jsonify, request
+from opentelemetry import metrics
 from pydantic import ValidationError
 from sqlalchemy import or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -29,6 +30,9 @@ class PositiveIdConverter(IntegerConverter):
 
 
 app = Flask(__name__, static_folder=None)
+expenses_created = metrics.get_meter("expense_service").create_counter(
+    "app.expenses.created", description="Successfully committed expense records"
+)
 app.url_map.converters["id"] = PositiveIdConverter
 PUBLIC_ENDPOINTS = {"liveness_check", "readiness_check"}
 
@@ -260,6 +264,7 @@ def create_record_data(payload):
         record = Record(**data.model_dump())
         session.add(record)
         session.commit()
+        expenses_created.add(1)
         return jsonify(serialize_record(record)), 201
 
 
