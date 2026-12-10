@@ -1,3 +1,4 @@
+import logging
 from concurrent.futures import ThreadPoolExecutor
 
 import grpc
@@ -43,6 +44,7 @@ class ExpenseMaintenance(expense_pb2_grpc.ExpenseMaintenanceServicer):
                 )
         except SQLAlchemyError:
             context.abort(grpc.StatusCode.UNAVAILABLE, "Expense database unavailable")
+        logging.getLogger(__name__).info("gRPC CleanupUser completed")
         return expense_pb2.CleanupUserResponse(success=True)
 
 

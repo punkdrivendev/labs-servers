@@ -1,3 +1,4 @@
+import logging
 from concurrent.futures import ThreadPoolExecutor
 
 import grpc
@@ -13,11 +14,13 @@ from .models import User
 class AuthService(auth_pb2_grpc.AuthServiceServicer):
     def ValidateToken(self, request, context):
         actor = current_actor.get()
+        logging.getLogger(__name__).info("gRPC ValidateToken authorized")
         return auth_pb2.ValidateTokenResponse(
             is_valid=True, user_id=str(actor.user_id), roles=[actor.role]
         )
 
     def CheckUser(self, request, context):
+        logging.getLogger(__name__).info("gRPC CheckUser")
         actor = current_actor.get()
         if request.user_id <= 0:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Invalid user ID")
